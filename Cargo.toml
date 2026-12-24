@@ -2,6 +2,7 @@
 name = "npd"
 version = "0.1.1"
 edition = "2024"
+authors = ["Daniel Mueller <deso@posteo.net>"]
 license = "GPL-3.0-or-later"
 homepage = "https://github.com/d-e-s-o/npd"
 repository = "https://github.com/d-e-s-o/npd.git"

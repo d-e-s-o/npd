@@ -15,17 +15,17 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::ensure;
 use anyhow::Context as _;
 use anyhow::Result;
+use anyhow::ensure;
 
 use inotify::Inotify;
 use inotify::WatchMask;
 
+use zbus::Address;
 use zbus::blocking::connection::Builder as ConnectionBuilder;
 use zbus::names::WellKnownName;
 use zbus::zvariant::Value;
-use zbus::Address;
 
 
 fn send_notification(summary: &str) -> Result<()> {
