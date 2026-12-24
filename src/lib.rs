@@ -23,9 +23,10 @@ use inotify::Inotify;
 use inotify::WatchMask;
 
 use zbus::Address;
-use zbus::blocking::connection::Builder as ConnectionBuilder;
+use zbus::Variant;
+use zbus::block_on;
+use zbus::connection::Builder as ConnectionBuilder;
 use zbus::names::WellKnownName;
-use zbus::zvariant::Value;
 
 
 fn send_notification(summary: &str) -> Result<()> {
@@ -33,44 +34,47 @@ fn send_notification(summary: &str) -> Result<()> {
   let replaces_id = 1u32;
   let icon = "";
   let body = "";
-  let hints = HashMap::<&str, Value>::new();
+  let hints = HashMap::<&str, Variant>::new();
   // 5s.
   let timeout = 5000i32;
 
   let address = Address::session().context("failed to get D-Bus session address")?;
-  let connection = ConnectionBuilder::address(address.clone())
-    .with_context(|| format!("failed to create connection builder for address {address}"))?
-    .build()
-    .with_context(|| format!("failed to establish D-Bus session connection to {address}"))?;
+  block_on(async {
+    let connection = ConnectionBuilder::address(address.clone())
+      .build()
+      .await
+      .with_context(|| format!("failed to establish D-Bus session connection to {address}"))?;
 
-  let bus = WellKnownName::from_static_str_unchecked("org.freedesktop.Notifications");
-  let destination = Some(bus);
-  let path = "/org/freedesktop/Notifications";
-  let interface = "org.freedesktop.Notifications";
-  let method = "Notify";
+    let bus = WellKnownName::from_static_str_unchecked("org.freedesktop.Notifications");
+    let destination = Some(bus);
+    let path = "/org/freedesktop/Notifications";
+    let interface = "org.freedesktop.Notifications";
+    let method = "Notify";
 
-  let _msg_id = connection
-    .call_method(
-      destination.clone(),
-      path,
-      Some(interface),
-      method,
-      &(
-        appname,
-        replaces_id,
-        icon,
-        summary,
-        body,
-        [""; 0].as_slice(),
-        &hints,
-        timeout,
-      ),
-    )
-    .with_context(|| format!("failed to call {method} method on {interface}"))?
-    .body()
-    .deserialize::<u32>()
-    .context("failed to deserialize D-Bus message body")?;
-  Ok(())
+    let _msg_id = connection
+      .call_method(
+        destination.clone(),
+        path,
+        Some(interface),
+        method,
+        &(
+          appname,
+          replaces_id,
+          icon,
+          summary,
+          body,
+          [""; 0].as_slice(),
+          &hints,
+          timeout,
+        ),
+      )
+      .await
+      .with_context(|| format!("failed to call {method} method on {interface}"))?
+      .body()
+      .deserialize::<u32>()
+      .context("failed to deserialize D-Bus message body")?;
+    Ok(())
+  })
 }
 
 
